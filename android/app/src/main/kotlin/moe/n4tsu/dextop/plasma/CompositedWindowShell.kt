@@ -1312,7 +1312,7 @@ internal abstract class CompositedWindowShell(
      * maximum-refresh-rate option is on; null keeps the 60 Hz default.
      */
     private fun applicationDisplayRefreshRate(): Float? {
-        if (!maxRateAppDisplays || !DisplayEnvironmentSettings(service).maximumMirrorRefreshRateEnabled()) return null
+        if (!DisplayEnvironmentSettings(service).maximumMirrorRefreshRateEnabled()) return null
         val panel = service.getSystemService(DisplayManager::class.java)
             .getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return null
         val mode = panel.mode
