@@ -243,7 +243,6 @@ internal class V2WindowView(
     val usesDeckSurface get() = deckSurface != null
 
     fun enableAutoDeckSurface() {
-        check(window.steamMode != null)
         if (deckSurface != null) return
         host.onSurfaceDestroyed(window)
         window.surface?.release()
@@ -318,6 +317,7 @@ internal class V2WindowView(
         content.isOpaque = window.linuxXid == 0
         content.isFocusable = true
         content.isFocusableInTouchMode = true
+        post { if (window.linuxXid == 0 && window.linuxContainer == null) enableAutoDeckSurface() }
         content.setOnCapturedPointerListener { _, event -> host.forwardCapturedInput(window, event); true }
         content.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {

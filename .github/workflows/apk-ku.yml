@@ -1,7 +1,7 @@
 name: APK ku
 on:
   push:
-    branches: [macos]
+    branches: [surfaceview]
 jobs:
   build:
     runs-on: ubuntu-latest
