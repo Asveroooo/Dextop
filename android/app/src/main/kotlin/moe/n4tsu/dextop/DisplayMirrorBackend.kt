@@ -484,6 +484,7 @@ internal class VirtualDisplayPlatform private constructor(
         }
         val builder = constructor.newInstance(name, width, height, density)
         builderType.getMethod("setSurface", Surface::class.java).invoke(builder, surface)
+        if (name == "Dextop Desktop" && DisplayEnvironmentSettings(context).maximumMirrorRefreshRateEnabled()) context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(0)?.supportedModes?.let { modes -> chooseMirrorRefreshRate(modes.map { it.refreshRate })?.let { rate -> runCatching { builderType.getMethod("setRequestedRefreshRate", Float::class.javaPrimitiveType).invoke(builder, rate) } } }
         // Electron-style direct display. Prefer the fully capable public,
         // trusted and decorated configuration, then progressively remove
         // optional capabilities for vendor firmware that rejects a flag.
