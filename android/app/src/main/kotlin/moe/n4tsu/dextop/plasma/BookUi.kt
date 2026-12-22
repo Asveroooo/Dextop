@@ -2,6 +2,7 @@
 
 package moe.n4tsu.dextop.plasma
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.SharedPreferences
@@ -260,7 +261,7 @@ internal class BookUi(
     val topInset: Int get() = (TOP_BAR.value * density).toInt()
     /** The taskbar's height, kept free for windows unless it hides on its own. */
     val bottomInset: Int get() = if (alwaysShowTaskbar) dockHeight else 0
-    private val dockHeight: Int get() = (DOCK.value * density).toInt()
+    private val dockHeight: Int get() = ((DOCK.value + 8f) * density).toInt()
 
     private var statusBar: View? = null
     private var dockHolder: FrameLayout? = null
@@ -637,6 +638,10 @@ internal class BookUi(
         var live = RectF()
         val colors = MaterialTheme.colorScheme
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.animation.Crossfade(targetState = tasks.firstOrNull { it.active }?.label, label = "menubar-app") { name ->
+                if (name != null) Text(name, style = style.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                    maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp))
+            }
             Row(
                 Modifier.clip(CircleShape)
                     .background(if (openPanel == "clock") Color.White.copy(alpha = .18f) else Color.Transparent)
@@ -732,13 +737,14 @@ internal class BookUi(
         if (!shown) return
         val colors = MaterialTheme.colorScheme
         val hidden = !alwaysShowTaskbar && dockCovered && !dockRevealed && !launcherOpen && openPanel != "taskbar" && drag == null
-        val offset by animateDpAsState(if (hidden) DOCK + 8.dp else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dock")
+        val offset by animateDpAsState(if (hidden) DOCK + 16.dp else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dock")
         var bar = RectF()
         val pinTarget = drag?.let { it.item is BookDragItem.App || it.item is BookDragItem.Shortcut } == true &&
             dockRect.contains(drag!!.x, drag!!.y)
         Box(
-            Modifier.fillMaxWidth().height(DOCK).offset { IntOffset(0, offset.roundToPx()) }
-                .background(if (pinTarget) colors.primaryContainer else colors.surfaceContainer.copy(alpha = .94f))
+            Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(bottom = 8.dp).height(DOCK).offset { IntOffset(0, offset.roundToPx()) }
+                .background(if (pinTarget) colors.primaryContainer else colors.surfaceContainer.copy(alpha = .94f), RoundedCornerShape(26.dp))
+                .border(1.dp, colors.outlineVariant.copy(alpha = .4f), RoundedCornerShape(26.dp))
                 .onScreen { bar = it; dockRect = it }
                 .pointerButtons(onHover = { inside ->
                     handler.removeCallbacks(hideDock)
@@ -763,7 +769,7 @@ internal class BookUi(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 LauncherButton()
                 VerticalDivider(Modifier.height(24.dp).padding(horizontal = 8.dp), color = colors.outlineVariant)
                 val pinned = tasks.filter { it.pinned }
@@ -816,7 +822,7 @@ internal class BookUi(
             running -> 6.dp
             else -> 0.dp
         }, MaterialTheme.motionScheme.fastSpatialSpec(), label = "indicator")
-        val lift by animateFloatAsState(if (hovered) 1.08f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "lift")
+        val lift by animateFloatAsState(if (hovered) 1.25f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 450f), label = "lift")
         Column(Modifier.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))

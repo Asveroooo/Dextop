@@ -817,6 +817,12 @@ internal class V2TitleBar(
 
     private fun buttonRect(button: Button): RectF {
         val book = host.bookStyle
+        if (book) {
+            val d = dp(13f)
+            val order = when (button) { Button.CLOSE -> 0; Button.MINIMIZE -> 1; Button.MAXIMIZE -> 2; Button.BACK -> 3 }
+            val cx = dp(14f) + d / 2f + order * (d + dp(8f))
+            return RectF(cx - d / 2f, height / 2f - d / 2f, cx + d / 2f, height / 2f + d / 2f)
+        }
         val size = dp(if (book) 32f else 20f)
         val gap = dp(if (book) 4f else 6f)
         val index = when (button) { Button.CLOSE -> 0; Button.MAXIMIZE -> 1; Button.MINIMIZE -> 2; Button.BACK -> 3 }
@@ -930,6 +936,63 @@ internal class V2TitleBar(
     private var menuRight = 0f
 
     private fun drawBook(canvas: Canvas, palette: PlasmaPalette, active: Boolean, w: Float, h: Float) {
+        background.color = PlasmaTheme.blend(palette.headerInactive, palette.headerActive, activeFraction)
+        canvas.drawRect(0f, 0f, w, h, background)
+        menuRight = 0f
+        val groupHover = buttons.maxOfOrNull { hoverProgress[it] ?: 0f } ?: 0f
+        var lastRight = 0f
+        buttons.forEach { button ->
+            val r = buttonRect(button)
+            lastRight = maxOf(lastRight, r.right)
+            if (button == Button.BACK) {
+                bookGlyph.color = PlasmaTheme.blend(palette.inactiveText, palette.text, activeFraction)
+                GlyphPainter.symbolPath("arrow_back", false)?.let { path ->
+                    val size = r.width() * 1.1f
+                    canvas.save()
+                    canvas.translate(r.centerX() - size / 2f, r.centerY() - size / 2f)
+                    canvas.scale(size / 24f, size / 24f)
+                    canvas.drawPath(path, bookGlyph)
+                    canvas.restore()
+                }
+                return@forEach
+            }
+            val base = when (button) {
+                Button.CLOSE -> 0xFFFF5F57.toInt()
+                Button.MINIMIZE -> 0xFFFEBC2E.toInt()
+                else -> 0xFF28C840.toInt()
+            }
+            var color = if (active || groupHover > 0f) base else PlasmaTheme.withAlpha(palette.text, 0x3A)
+            if (pressed == button) color = PlasmaTheme.blend(color, 0xFF000000.toInt(), .25f)
+            buttonPaint.color = color
+            canvas.drawOval(r, buttonPaint)
+            if (groupHover > 0.01f) {
+                val tiled = window.maximized || window.tile != TileZone.NONE
+                bookGlyph.color = PlasmaTheme.withAlpha(0xFF000000.toInt(), (groupHover * 150f).toInt())
+                val name = when (button) {
+                    Button.CLOSE -> "close"
+                    Button.MINIMIZE -> "remove"
+                    else -> if (tiled) null else "crop_square"
+                }
+                val size = r.width() * .66f
+                canvas.save()
+                canvas.translate(r.centerX() - size / 2f, r.centerY() - size / 2f)
+                canvas.scale(size / 24f, size / 24f)
+                if (name != null) GlyphPainter.symbolPath(name, false)?.let { canvas.drawPath(it, bookGlyph) }
+                else drawRestore(canvas)
+                canvas.restore()
+            }
+        }
+        titlePaint.textAlign = Paint.Align.CENTER
+        titlePaint.typeface = PlasmaTheme.sansMedium
+        titlePaint.textSize = dp(13f)
+        titlePaint.color = PlasmaTheme.blend(palette.inactiveText, palette.text, activeFraction)
+        val side = lastRight + dp(14f)
+        val title = TextUtilsCompat.ellipsize(window.title, titlePaint, (w - 2f * side).coerceAtLeast(0f))
+        canvas.drawText(title, w / 2f, h / 2f - (titlePaint.descent() + titlePaint.ascent()) / 2f, titlePaint)
+        titlePaint.typeface = PlasmaTheme.sans
+    }
+
+    private fun drawBookPixel(canvas: Canvas, palette: PlasmaPalette, active: Boolean, w: Float, h: Float) {
         background.color = PlasmaTheme.blend(palette.headerInactive, palette.headerActive, activeFraction)
         canvas.drawRect(0f, 0f, w, h, background)
         val iconSize = dp(20f)
